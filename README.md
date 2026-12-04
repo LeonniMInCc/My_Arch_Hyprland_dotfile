@@ -1,13 +1,6 @@
 # Kitty + Fish 终端美化参考
 
-适用于 Arch Linux / CachyOS + Hyprland。想保留《孤独摇滚》的风格，可以先试 **Maple Mono NF-CN + Starship Catppuccin Powerline + Fastfetch 角色图**。Kitty 管字体和窗口配色，Fish 主题管命令语法高亮，Starship 或 Tide 管提示符，Fastfetch 管启动画面。
-
-## 《孤独摇滚》主题 dotfiles
-
-| 项目 | 可以参考什么 | 链接 |
-| --- | --- | --- |
-| Minimal Bocchi | Arch + Hyprland，原方案用 Kitty、Zsh 和 Pywal。可以提取 Kitty 配色和 `wal/schemes`，继续使用 Fish。旧地址 `Spelljinxer/dotfiles` 会跳转到现仓库。 | [仓库](https://github.com/roscaa-stack/dotfiles) · [旧地址](https://github.com/Spelljinxer/dotfiles) · [桌面预览](https://github.com/roscaa-stack/dotfiles/blob/main/Preview/preview-img.png) · [作者展示帖](https://www.reddit.com/r/unixporn/comments/1by15l7/hyprland_minimal_bocchi/) |
-| Kirilla39/bocchi-dotfiles | 同主题的 Hyprland 配置，有 Kitty、Fastfetch、Waybar 和壁纸。公开的 `.config` 没有 Fish 配置。 | [仓库](https://github.com/Kirilla39/bocchi-dotfiles) · [配置目录](https://github.com/Kirilla39/bocchi-dotfiles/tree/main/.config) |
+适用于 Arch Linux / CachyOS + Hyprland。可以先试 **Maple Mono NF-CN + Starship Catppuccin Powerline + Fastfetch**。Kitty 管字体和窗口配色，Fish 主题管命令语法高亮，Starship 或 Tide 管提示符，Fastfetch 管启动画面。
 
 ## Fish 提示符和配色
 
@@ -21,7 +14,7 @@
 
 ## Kitty 启动画面
 
-- Fastfetch 可以在 Kitty 中把本地角色图放在系统信息旁边。 [图片与 Logo 配置](https://github.com/fastfetch-cli/fastfetch/wiki/Logo-options)
+- Fastfetch 可以在 Kitty 中把本地图片放在系统信息旁边。 [图片与 Logo 配置](https://github.com/fastfetch-cli/fastfetch/wiki/Logo-options)
 
 ## 字体预览与下载
 
