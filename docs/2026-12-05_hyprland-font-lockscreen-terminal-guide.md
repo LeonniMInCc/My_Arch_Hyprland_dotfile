@@ -1,15 +1,16 @@
 # Arch / CachyOS Hyprland 美化与配置操作手册
 
-- **操作时间**：2026-12-04 23:34 ~ 2026-12-05 00:17 (UTC+8)
-- **文档生成时间**：2026-12-05 (UTC+8)
+- **操作时间**：2026-12-04 23:34 ~ 2026-12-05 12:20 (UTC+8)
+- **文档更新时间**：2026-12-05 12:20 (UTC+8)
 - **系统环境**：
   - OS：CachyOS Linux (Arch-based, Kernel `7.3.0-4-cachyos`)
   - WM / Shell：Hyprland `0.56.2-4` (Wayland, Lua 配置) + Noctalia `5.4.0-1.1`
-  - Shell / Terminal：Fish `4.9.3` + Kitty（默认）+ Alacritty + `eza 0.23.5` + `tmux`
+  - Shell / Terminal：Fish `4.9.3` + Starship `1.27.0` + Kitty（默认）+ Alacritty + `eza 0.23.5` + `tmux`
 - **参考项目**：
   - 锁屏方案：[shine-muscatt/dotfiles](https://github.com/shine-muscatt/dotfiles)
   - 字体：[qwerasd205/AnnotationMono](https://github.com/qwerasd205/AnnotationMono/releases/tag/v0.4) (`v0.4`)
   - 终端配色：[catppuccin/fish](https://github.com/catppuccin/fish)
+  - 提示符预设：[Starship Catppuccin Powerline](https://starship.rs/presets/catppuccin-powerline)
 
 ---
 
@@ -26,8 +27,9 @@
 | 锁屏方案 | `~/.config/hypr/hyprlock.conf` | 应用 `shine-muscatt/dotfiles` 的 `hyprlock` 锁屏布局与 `bocchi-bg` 配色 |
 | 锁屏方案 | `~/.config/hypr/config/binds.lua` | 将 `Super + L` 快捷键改绑为 `pidof hyprlock || hyprlock` |
 | 终端美化 | `~/.config/fish/themes/catppuccin-*.theme` | 安装 `catppuccin/fish` 主题文件 |
-| 终端美化 | `~/.config/fish/config.fish` | 启用 `catppuccin-mocha --color-theme=dark`，配置 6 只 Catppuccin 小幽灵欢迎语与 `EZA_CONFIG_DIR` |
-| 终端美化 | `~/.config/fish/functions/fish_prompt.fish`、`fish_title.fish` | 覆盖 `fish-pure-prompt`，还原 `user@host ~/path (branch)> ` 经典单行提示符与标签短路径 |
+| 终端美化 | `~/.config/fish/config.fish` | 启用 `catppuccin-mocha --color-theme=dark`、Starship 初始化、6 只 Catppuccin 小幽灵欢迎语与 `EZA_CONFIG_DIR` |
+| 终端美化 | `~/.config/starship.toml`（仓库备份：`configs/starship.toml`） | Starship **Catppuccin Powerline** 分段色块提示符（OS/用户 → 路径 → Git → 语言版本 → Conda → 时间 → 命令耗时） |
+| 终端美化 | `~/.config/fish/functions/fish_title.fish` | 设置终端底部标签显示当前短路径（如 `1: ~/g/C/fish`） |
 | 终端美化 | `~/.config/eza/theme.yml` | 配置 `eza`（`ls`）Catppuccin Mocha 配色 |
 | 终端美化 | `~/.config/kitty/kitty.conf`、`themes/catppuccin-mocha.conf`、`themes/catppuccin-diagonal.png` | 配置 Kitty Catppuccin Mocha 配色、底部斜切标签栏、Annotation Mono 四字重与四段斜切拼色背景图 |
 | 终端美化 | `~/.config/alacritty/alacritty.toml`、`themes/catppuccin-mocha.toml` | 同步 Alacritty 为 Catppuccin Mocha 配色与 `Annotation Mono` 字体 |
@@ -103,16 +105,26 @@ hl.bind(mainMod .. " + L",          hl.dsp.exec_cmd("pidof hyprlock || hyprlock"
 
 ## 四、终端美化（`catppuccin/fish` + Annotation Mono v0.4）
 
-### 1. Fish Shell 主题、提示符与启动画面
-1. 复制 `catppuccin/fish` 仓库中 `themes/*.theme` 至 `~/.config/fish/themes/`。
-2. 更新 `~/.config/fish/config.fish`：
+### 1. Fish Shell 主题、Starship Catppuccin Powerline 提示符与启动画面
+1. 安装 Starship（独立 Rust 二进制，仅依赖 `glibc` / `libgcc`，与锁定的 Hyprland 无冲突）：
+   ```bash
+   sudo pacman -S --needed starship
+   ```
+2. 生成官方 **Catppuccin Powerline** 预设至 `~/.config/starship.toml`（完整配置已同步至仓库 [configs/starship.toml](../configs/starship.toml)）：
+   ```bash
+   starship preset catppuccin-powerline -o ~/.config/starship.toml
+   ```
+   并做了两项针对性优化：
+   - `[directory.substitutions]` 补充中文目录图标映射：`文档` → `󰈙 `、`下载` → ` `、`音乐` → `󰝚 `、`图片` → ` `、`项目` → `󰲋 `。
+   - `[cmd_duration]` 调整为 `format = "[ in $duration ](fg:subtext1)"`，去除冗余背景色块，与官方截图保持一致（长命令结束时在胶囊右侧显示 ` in 5s264ms ❯`）。
+3. 复制 `catppuccin/fish` 仓库中 `themes/*.theme` 至 `~/.config/fish/themes/`。
+4. 更新 `~/.config/fish/config.fish`：
    - 移除原先手动覆盖的 ANSI `fish_color_*` 变量，启用 `fish_config theme choose catppuccin-mocha --color-theme=dark`。
-   - 重写 `fish_greeting`（位于 `source /usr/share/cachyos-fish-config/cachyos-config.fish` 之后），将默认 `fastfetch` 替换为 `catppuccin/fish` 预览图左上角同款的 6 只 Catppuccin 配色小幽灵 `󰊠`。
+   - 在交互模式下调用 `starship init fish | source` 接管提示符（自动覆盖系统预装的 `fish-pure-prompt`，并移除旧的 `~/.config/fish/functions/fish_prompt.fish`）。
+   - 重写 `fish_greeting`（位于 `source /usr/share/cachyos-fish-config/cachyos-config.fish` 之后），将默认 `fastfetch` 替换为 6 只 Catppuccin 配色小幽灵 `󰊠`。
    - 导出 `EZA_CONFIG_DIR="$HOME/.config/eza"`。
-3. **覆盖 `fish-pure-prompt`**：
-   - 系统预装的 `/usr/share/fish/vendor_functions.d/fish_prompt.fish`（来自 `fish-pure-prompt`）会接管默认提示符。
-   - 在更高优先级的 `~/.config/fish/functions/fish_prompt.fish` 定义经典单行提示符 `user@host ~/path (branch)> `（使用 `fish_color_user` / `fish_color_host` / `fish_color_cwd` / `fish_vcs_prompt`）。
-   - 新增 `~/.config/fish/functions/fish_title.fish` 输出 `prompt_pwd`，使终端标签栏显示短路径（如 `1: ~/g/C/fish`）。
+5. 保留 `~/.config/fish/functions/fish_title.fish` 输出 `prompt_pwd`，使终端底部标签栏显示短路径（如 `1: ~/g/C/fish`）。
+6. **Kitty 图标区间补全**：CachyOS 在 Starship 中对应的 OS 图标为 ``（`U+F385`），已将 `kitty.conf` 的 `symbol_map` 从 `U+F300-U+F381` 扩展至 `U+F300-U+F3FF`，确保 `CaskaydiaCove Nerd Font Mono` 完整渲染 OS 图标、Powerline 胶囊首尾圆角（``/``）与彩色箭头（``）。
 
 ### 2. `eza`（`ls`）Catppuccin Mocha 配色
 新建 `~/.config/eza/theme.yml`，配置目录（蓝 `#89b4fa`）、权限（黄/红/绿）、文件大小（绿/橙/红）、用户名（黄）、时间（蓝）及文档下划线高亮，使 `ls -la` 视觉效果贴合 `catppuccin/fish` 预览图。
@@ -157,7 +169,7 @@ hl.bind(mainMod .. " + L",          hl.dsp.exec_cmd("pidof hyprlock || hyprlock"
 | 系统字体匹配 | `fc-match sans-serif` / `serif` / `monospace` | 均优先匹配 `Annotation Mono`，回退至 `Noto Sans CJK SC` → `CaskaydiaCove Nerd Font Mono` → `Noto Color Emoji` |
 | Noctalia 配置校验 | `noctalia config validate ~/.config/noctalia/config.toml` | `✓ Config is valid` |
 | Kitty 字体与背景图 | `kitty --debug-font-fallback -e true` / `kitty +runpy ...` | 4 种字重、`CaskaydiaCoveNFM` 图标映射及 `catppuccin-diagonal.png` 全部正常加载 |
-| Fish 主题与提示符 | `fish -i -c '...'` | `fish_prompt` 来自 `~/.config/fish/functions/fish_prompt.fish`，主题为 `catppuccin-mocha`，小幽灵与 `eza` 配色生效 |
+| Fish 主题与 Starship 提示符 | `TERM=xterm-kitty fish -i -c 'fish_prompt'` / `starship explain` | `fish_prompt` 由 Starship 接管，输出 ` dynamit ~   12:20  ❯`，长命令附带 ` in 5s264ms`，主题为 `catppuccin-mocha`，小幽灵与 `eza` 配色生效 |
 
 ---
 
@@ -174,4 +186,4 @@ hl.bind(mainMod .. " + L",          hl.dsp.exec_cmd("pidof hyprlock || hyprlock"
    - **切换 Fish 风味**：修改 `~/.config/fish/config.fish` 中的 `catppuccin-mocha` 为 `catppuccin-frappe`、`catppuccin-macchiato`，或 `--color-theme=light`（Latte）。
    - **取消斜切拼色背景**：注释 `~/.config/kitty/kitty.conf` 中的 `background_image` 行后按 `Ctrl+Shift+F5` 或执行 `pkill -USR1 kitty`。
    - **恢复 Noctalia 动态壁纸配色**：在 `kitty.conf` 中取消注释 `include themes/noctalia.conf` 并注释 `include themes/catppuccin-mocha.conf`。
-   - **恢复原 `Pure` 提示符**：删除 `~/.config/fish/functions/fish_prompt.fish` 与 `fish_title.fish` 后新开终端或执行 `exec fish`。
+   - **恢复原 `Pure` 提示符**：注释 `~/.config/fish/config.fish` 中的 `starship init fish | source` 后新开终端或执行 `exec fish`。
