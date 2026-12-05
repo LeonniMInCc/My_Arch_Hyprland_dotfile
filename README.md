@@ -25,5 +25,5 @@
 
 ## 操作手册记录
 
-- **2026-12-05**：[Arch / CachyOS Hyprland 美化与配置操作手册（Annotation Mono v0.4 + Hyprlock + Catppuccin Fish/Kitty + Starship Powerline）](./docs/2026-12-05_hyprland-font-lockscreen-terminal-guide.md) · [starship.toml](./configs/starship.toml)
+- **2026-12-05**：[Arch / CachyOS Hyprland 美化与配置操作手册（Annotation Mono v0.4 + Hyprlock 动态壁纸同步 + Catppuccin Fish/Kitty + Starship Powerline）](./docs/2026-12-05_hyprland-font-lockscreen-terminal-guide.md) · [starship.toml](./configs/starship.toml) · [hyprlock.conf](./configs/hypr/hyprlock.conf) · [hyprlock-sync.py](./configs/hypr/scripts/hyprlock-sync.py)
 

@@ -1,7 +1,7 @@
 # Arch / CachyOS Hyprland 美化与配置操作手册
 
-- **操作时间**：2026-12-04 23:34 ~ 2026-12-05 12:20 (UTC+8)
-- **文档更新时间**：2026-12-05 12:20 (UTC+8)
+- **操作时间**：2026-12-04 23:34 ~ 2026-12-05 12:42 (UTC+8)
+- **文档更新时间**：2026-12-05 12:42 (UTC+8)
 - **系统环境**：
   - OS：CachyOS Linux (Arch-based, Kernel `7.3.0-4-cachyos`)
   - WM / Shell：Hyprland `0.56.2-4` (Wayland, Lua 配置) + Noctalia `5.4.0-1.1`
@@ -24,8 +24,9 @@
 | 系统字体 | `~/.config/qt5ct/qt5ct.conf`、`~/.config/qt6ct/qt6ct.conf`、`~/.config/kdeglobals` | Qt5/Qt6 与 KDE 字体设为 `Annotation Mono` |
 | 系统字体 | `~/.config/noctalia/config.toml` | `[shell]` 下新增 `font_family = "Annotation Mono"` |
 | 锁屏方案 | `~/Pictures/wallpapers/bgs/*.png` | 复制 `shine-muscatt/dotfiles` 的 Bocchi 壁纸（含 `bocchi-new.png`） |
-| 锁屏方案 | `~/.config/hypr/hyprlock.conf` | 应用 `shine-muscatt/dotfiles` 的 `hyprlock` 锁屏布局与 `bocchi-bg` 配色 |
-| 锁屏方案 | `~/.config/hypr/config/binds.lua` | 将 `Super + L` 快捷键改绑为 `pidof hyprlock || hyprlock` |
+| 锁屏方案 | `~/.config/hypr/scripts/hyprlock-sync.py`（仓库备份：`configs/hypr/scripts/hyprlock-sync.py`） | 自动读取 Noctalia 当前桌面壁纸并调用 `noctalia theme` 提取协调色板写入 `~/.cache/hyprlock/colors.conf` |
+| 锁屏方案 | `~/.config/hypr/hyprlock.conf`（仓库备份：`configs/hypr/hyprlock.conf`） | 沿用 `shine-muscatt/dotfiles` 布局，动态加载桌面壁纸与提取的时钟/欢迎语/输入框色板（附柔和阴影） |
+| 锁屏方案 | `~/.config/hypr/config/binds.lua` | 将 `Super + L` 快捷键改绑为 `~/.config/hypr/scripts/hyprlock-sync.py --lock` |
 | 终端美化 | `~/.config/fish/themes/catppuccin-*.theme` | 安装 `catppuccin/fish` 主题文件 |
 | 终端美化 | `~/.config/fish/config.fish` | 启用 `catppuccin-mocha --color-theme=dark`、Starship 初始化、6 只 Catppuccin 小幽灵欢迎语与 `EZA_CONFIG_DIR` |
 | 终端美化 | `~/.config/starship.toml`（仓库备份：`configs/starship.toml`） | Starship **Catppuccin Powerline** 分段色块提示符（OS/用户 → 路径 → Git → 语言版本 → Conda → 时间 → 命令耗时） |
@@ -84,22 +85,25 @@ curl -fL -o /tmp/hyprlock-0.9.7-1-x86_64.pkg.tar.zst.sig \
 sudo pacman -U --noconfirm /tmp/hyprlock-0.9.7-1-x86_64.pkg.tar.zst
 ```
 
-### 2. 部署壁纸与 `hyprlock.conf`
-1. 从 `shine-muscatt/dotfiles` 的 `Pictures/bgs/` 复制 `bocchi-4.png`（同时另存为 `bocchi-new.png`）、`kita-1.png`、`sitting-1.png` 至 `~/Pictures/wallpapers/bgs/`。
-2. 创建 `~/.config/hypr/hyprlock.conf`：
-   - 直接内联 `wal/schemes/bocchi-bg.json` 配色变量（`$color0`~`$color7`），无需额外安装 `pywal`。
-   - 保留原仓库的模糊背景（`blur_size = 5`、`blur_passes = 3`、`contrast = 1.3`、`brightness = 0.8`、`vibrancy = 0.21`）、顶部彩色 `ぼっち・ざ・ろっく！` 标题、居中大号时钟与 `Hi there, $USER`（微调垂直坐标避免大字号时钟与欢迎语重叠）、底部密码输入框与 `Type to unlock!` 提示。
-   - 全部文本字体统一设为 `Annotation Mono`（日文假名自动通过 Fontconfig 回退至 `Noto Sans CJK`）。
+### 2. 部署动态壁纸与配色同步脚本及 `hyprlock.conf`
+1. 创建 `~/.config/hypr/scripts/hyprlock-sync.py`（已备份至 [configs/hypr/scripts/hyprlock-sync.py](../configs/hypr/scripts/hyprlock-sync.py)）：
+   - 读取 `~/.local/state/noctalia/settings.toml` 中当前生效的桌面壁纸（例如 `landscape2.jpg`），在 `~/.cache/hyprlock/current-wallpaper.<ext>` 创建无空格软链接（防止路径空格导致解析异常，同时保留原始后缀名）。
+   - 调用 `noctalia theme <壁纸> --dark --scheme vibrant` 提取与壁纸协调的 Material You 色板，写入 `~/.cache/hyprlock/colors.conf`（含 `$wallpaper`、`$bg_fallback`、`$input_inner`/`$input_outer`/`$input_font`/`$input_check`/`$input_fail`、`$clock_color`、`$user_color`、`$hint_color`、`$title_1`~`$title_3`、`$shadow_color`）。
+   - 在 `~/.cache/hyprlock/state.json` 缓存壁纸路径与修改时间：未换壁纸时直接秒开，切换新壁纸后下次锁屏自动同步新背景与新色调。
+2. 创建 `~/.config/hypr/hyprlock.conf`（已备份至 [configs/hypr/hyprlock.conf](../configs/hypr/hyprlock.conf)）：
+   - 通过 `source = $HOME/.cache/hyprlock/colors.conf` 动态加载壁纸与色板。
+   - 保留 `shine-muscatt/dotfiles` 的经典布局（模糊背景、顶部 `ぼっち・ざ・ろっく！`、居中大号时钟与 `Hi there, $USER`、底部密码输入框与 `Type to unlock!`），所有文本统一为 `Annotation Mono` 并补充 `shadow_passes = 2` 柔和阴影，确保浅色/深色壁纸下均清晰易读。
+   - 原仓库的 Bocchi 壁纸也保留在 `~/Pictures/wallpapers/bgs/` 作为回退壁纸。
 
 ### 3. 修改 Hyprland 锁屏快捷键
-在 `~/.config/hypr/config/binds.lua` 中将 `Super + L` 从原 `noctalia msg session lock` 改为：
+在 `~/.config/hypr/config/binds.lua` 中将 `Super + L` 绑定为：
 
 ```lua
--- Lockscreen (hyprlock from shine-muscatt/dotfiles; previously: noctalia msg session lock)
-hl.bind(mainMod .. " + L",          hl.dsp.exec_cmd("pidof hyprlock || hyprlock"))
+-- Lockscreen (hyprlock synced with active Noctalia wallpaper & palette)
+hl.bind(mainMod .. " + L",          hl.dsp.exec_cmd(os.getenv("HOME") .. "/.config/hypr/scripts/hyprlock-sync.py --lock"))
 ```
 
-执行 `hyprctl reload` 与 `hyprctl configerrors` 确认无报错。
+执行 `chmod +x ~/.config/hypr/scripts/hyprlock-sync.py`、`~/.config/hypr/scripts/hyprlock-sync.py --force` 及 `hyprctl reload`、`hyprctl configerrors` 确认无报错。
 
 ---
 
