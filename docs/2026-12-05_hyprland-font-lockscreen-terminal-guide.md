@@ -1,0 +1,177 @@
+# Arch / CachyOS Hyprland 美化与配置操作手册
+
+- **操作时间**：2026-12-04 23:34 ~ 2026-12-05 00:17 (UTC+8)
+- **文档生成时间**：2026-12-05 (UTC+8)
+- **系统环境**：
+  - OS：CachyOS Linux (Arch-based, Kernel `7.3.0-4-cachyos`)
+  - WM / Shell：Hyprland `0.56.2-4` (Wayland, Lua 配置) + Noctalia `5.4.0-1.1`
+  - Shell / Terminal：Fish `4.9.3` + Kitty（默认）+ Alacritty + `eza 0.23.5` + `tmux`
+- **参考项目**：
+  - 锁屏方案：[shine-muscatt/dotfiles](https://github.com/shine-muscatt/dotfiles)
+  - 字体：[qwerasd205/AnnotationMono](https://github.com/qwerasd205/AnnotationMono/releases/tag/v0.4) (`v0.4`)
+  - 终端配色：[catppuccin/fish](https://github.com/catppuccin/fish)
+
+---
+
+## 一、变更文件总览
+
+| 模块 | 文件路径 | 说明 |
+| --- | --- | --- |
+| 系统字体 | `~/.local/share/fonts/AnnotationMono/AnnotationMono-VF.ttf` | 安装 Annotation Mono v0.4 可变字体 |
+| 系统字体 | `~/.config/fontconfig/fonts.conf` | 强绑定 `sans-serif`/`serif`/`monospace`/`system-ui` 为 Annotation Mono，配置中日文/Nerd Font/Emoji 回退 |
+| 系统字体 | `~/.config/gtk-3.0/settings.ini`、`~/.config/gtk-4.0/settings.ini`、`~/.config/xsettingsd/xsettingsd.conf` | GTK3/GTK4/XSettings 字体设为 `Annotation Mono 11`（并同步 `gsettings`） |
+| 系统字体 | `~/.config/qt5ct/qt5ct.conf`、`~/.config/qt6ct/qt6ct.conf`、`~/.config/kdeglobals` | Qt5/Qt6 与 KDE 字体设为 `Annotation Mono` |
+| 系统字体 | `~/.config/noctalia/config.toml` | `[shell]` 下新增 `font_family = "Annotation Mono"` |
+| 锁屏方案 | `~/Pictures/wallpapers/bgs/*.png` | 复制 `shine-muscatt/dotfiles` 的 Bocchi 壁纸（含 `bocchi-new.png`） |
+| 锁屏方案 | `~/.config/hypr/hyprlock.conf` | 应用 `shine-muscatt/dotfiles` 的 `hyprlock` 锁屏布局与 `bocchi-bg` 配色 |
+| 锁屏方案 | `~/.config/hypr/config/binds.lua` | 将 `Super + L` 快捷键改绑为 `pidof hyprlock || hyprlock` |
+| 终端美化 | `~/.config/fish/themes/catppuccin-*.theme` | 安装 `catppuccin/fish` 主题文件 |
+| 终端美化 | `~/.config/fish/config.fish` | 启用 `catppuccin-mocha --color-theme=dark`，配置 6 只 Catppuccin 小幽灵欢迎语与 `EZA_CONFIG_DIR` |
+| 终端美化 | `~/.config/fish/functions/fish_prompt.fish`、`fish_title.fish` | 覆盖 `fish-pure-prompt`，还原 `user@host ~/path (branch)> ` 经典单行提示符与标签短路径 |
+| 终端美化 | `~/.config/eza/theme.yml` | 配置 `eza`（`ls`）Catppuccin Mocha 配色 |
+| 终端美化 | `~/.config/kitty/kitty.conf`、`themes/catppuccin-mocha.conf`、`themes/catppuccin-diagonal.png` | 配置 Kitty Catppuccin Mocha 配色、底部斜切标签栏、Annotation Mono 四字重与四段斜切拼色背景图 |
+| 终端美化 | `~/.config/alacritty/alacritty.toml`、`themes/catppuccin-mocha.toml` | 同步 Alacritty 为 Catppuccin Mocha 配色与 `Annotation Mono` 字体 |
+| 终端美化 | `~/.tmux.conf` | 开启 24-bit Truecolor 并配置 Catppuccin Mocha 底部斜切状态栏 |
+
+---
+
+## 二、全局系统字体切换为 Annotation Mono v0.4
+
+### 1. 下载并安装字体
+从 [AnnotationMono v0.4 Release](https://github.com/qwerasd205/AnnotationMono/releases/tag/v0.4) 下载 `AnnotationMono_v0.4.zip`，提取推荐的可变字体 `AnnotationMono-VF.ttf`（自带 `Regular`、`Bold`、`Regular Italic`、`Bold Italic` 等全部命名实例，避免静态 TTF 中 `Italic` 与 `Upright Italic` 同 `slant=100` 冲突）：
+
+```bash
+curl -fL -o /tmp/AnnotationMono_v0.4.zip \
+  https://github.com/qwerasd205/AnnotationMono/releases/download/v0.4/AnnotationMono_v0.4.zip
+unzip -q -o /tmp/AnnotationMono_v0.4.zip -d /tmp/AnnotationMono_v0.4
+mkdir -p ~/.local/share/fonts/AnnotationMono
+cp /tmp/AnnotationMono_v0.4/dist/variable/AnnotationMono-VF.ttf ~/.local/share/fonts/AnnotationMono/
+fc-cache -fv ~/.local/share/fonts/AnnotationMono
+```
+
+### 2. 配置 Fontconfig（兼容 `zh_CN` 区域设置）
+> **踩坑记录**：在 `LANG=zh_CN.UTF-8` 环境下，使用普通 `<alias><prefer>`（弱绑定）会被 Fontconfig 自动优先匹配支持中文的 `Noto Sans CJK`，导致 `fc-match sans-serif` 依然返回 `Noto Sans CJK`。
+> **解决方法**：改用 `<match target="pattern">` 配合 `mode="prepend" binding="strong"`，将 `Annotation Mono` 强绑定为首选项，并将 `Noto Sans CJK SC`、`Noto Sans CJK JP`、`CaskaydiaCove Nerd Font Mono`、`Noto Color Emoji` 作为回退链。
+
+核心配置写入 `~/.config/fontconfig/fonts.conf`，分别覆盖 `sans-serif`、`serif`、`monospace` 与 `system-ui`。
+
+### 3. 同步桌面工具集字体
+- **GNOME / GTK**：
+  ```bash
+  gsettings set org.gnome.desktop.interface font-name 'Annotation Mono 11'
+  gsettings set org.gnome.desktop.interface document-font-name 'Annotation Mono 11'
+  gsettings set org.gnome.desktop.interface monospace-font-name 'Annotation Mono 11'
+  ```
+  同时在 `~/.config/gtk-3.0/settings.ini`、`~/.config/gtk-4.0/settings.ini` 写入 `gtk-font-name=Annotation Mono 11`，在 `~/.config/xsettingsd/xsettingsd.conf` 写入 `Gtk/FontName "Annotation Mono 11"`。
+- **Qt5 / Qt6 / KDE**：在 `~/.config/qt5ct/qt5ct.conf`、`~/.config/qt6ct/qt6ct.conf` 添加 `[Fonts]`，并在 `~/.config/kdeglobals` 的 `[General]` 中写入 `font` / `fixed` / `menuFont` / `smallestReadableFont` / `toolBarFont`。
+- **Noctalia**：在 `~/.config/noctalia/config.toml` 的 `[shell]` 下添加 `font_family = "Annotation Mono"`，并通过 `noctalia config validate ~/.config/noctalia/config.toml` 校验。
+
+---
+
+## 三、应用 `shine-muscatt/dotfiles` 锁屏方案（`hyprlock`）
+
+### 1. 解决依赖冲突并安装 `hyprlock`
+> **踩坑记录**：当前 `/etc/pacman.conf` 中设置了 `IgnorePkg = hyprland`（锁定 `hyprland 0.56.2-4`，依赖 `libhyprgraphics.so=4-64`）。直接运行 `pacman -S hyprlock` 会拉取 `hyprlock 0.9.7-2.1` 与 `hyprgraphics 0.6.0-1.1`（`so=5`），从而破坏 `hyprland` 和 `hyprtoolkit` 的依赖。
+> **解决方法**：从 Arch Linux 官方归档下载与当前系统 `libhyprgraphics.so=4-64`、`libhyprlang.so=2-64`、`libhyprutils.so=13-64` 完全匹配且带官方有效签名的 `hyprlock 0.9.7-1` 进行安装：
+
+```bash
+curl -fL -o /tmp/hyprlock-0.9.7-1-x86_64.pkg.tar.zst \
+  https://archive.archlinux.org/packages/h/hyprlock/hyprlock-0.9.7-1-x86_64.pkg.tar.zst
+curl -fL -o /tmp/hyprlock-0.9.7-1-x86_64.pkg.tar.zst.sig \
+  https://archive.archlinux.org/packages/h/hyprlock/hyprlock-0.9.7-1-x86_64.pkg.tar.zst.sig
+sudo pacman -U --noconfirm /tmp/hyprlock-0.9.7-1-x86_64.pkg.tar.zst
+```
+
+### 2. 部署壁纸与 `hyprlock.conf`
+1. 从 `shine-muscatt/dotfiles` 的 `Pictures/bgs/` 复制 `bocchi-4.png`（同时另存为 `bocchi-new.png`）、`kita-1.png`、`sitting-1.png` 至 `~/Pictures/wallpapers/bgs/`。
+2. 创建 `~/.config/hypr/hyprlock.conf`：
+   - 直接内联 `wal/schemes/bocchi-bg.json` 配色变量（`$color0`~`$color7`），无需额外安装 `pywal`。
+   - 保留原仓库的模糊背景（`blur_size = 5`、`blur_passes = 3`、`contrast = 1.3`、`brightness = 0.8`、`vibrancy = 0.21`）、顶部彩色 `ぼっち・ざ・ろっく！` 标题、居中大号时钟与 `Hi there, $USER`（微调垂直坐标避免大字号时钟与欢迎语重叠）、底部密码输入框与 `Type to unlock!` 提示。
+   - 全部文本字体统一设为 `Annotation Mono`（日文假名自动通过 Fontconfig 回退至 `Noto Sans CJK`）。
+
+### 3. 修改 Hyprland 锁屏快捷键
+在 `~/.config/hypr/config/binds.lua` 中将 `Super + L` 从原 `noctalia msg session lock` 改为：
+
+```lua
+-- Lockscreen (hyprlock from shine-muscatt/dotfiles; previously: noctalia msg session lock)
+hl.bind(mainMod .. " + L",          hl.dsp.exec_cmd("pidof hyprlock || hyprlock"))
+```
+
+执行 `hyprctl reload` 与 `hyprctl configerrors` 确认无报错。
+
+---
+
+## 四、终端美化（`catppuccin/fish` + Annotation Mono v0.4）
+
+### 1. Fish Shell 主题、提示符与启动画面
+1. 复制 `catppuccin/fish` 仓库中 `themes/*.theme` 至 `~/.config/fish/themes/`。
+2. 更新 `~/.config/fish/config.fish`：
+   - 移除原先手动覆盖的 ANSI `fish_color_*` 变量，启用 `fish_config theme choose catppuccin-mocha --color-theme=dark`。
+   - 重写 `fish_greeting`（位于 `source /usr/share/cachyos-fish-config/cachyos-config.fish` 之后），将默认 `fastfetch` 替换为 `catppuccin/fish` 预览图左上角同款的 6 只 Catppuccin 配色小幽灵 `󰊠`。
+   - 导出 `EZA_CONFIG_DIR="$HOME/.config/eza"`。
+3. **覆盖 `fish-pure-prompt`**：
+   - 系统预装的 `/usr/share/fish/vendor_functions.d/fish_prompt.fish`（来自 `fish-pure-prompt`）会接管默认提示符。
+   - 在更高优先级的 `~/.config/fish/functions/fish_prompt.fish` 定义经典单行提示符 `user@host ~/path (branch)> `（使用 `fish_color_user` / `fish_color_host` / `fish_color_cwd` / `fish_vcs_prompt`）。
+   - 新增 `~/.config/fish/functions/fish_title.fish` 输出 `prompt_pwd`，使终端标签栏显示短路径（如 `1: ~/g/C/fish`）。
+
+### 2. `eza`（`ls`）Catppuccin Mocha 配色
+新建 `~/.config/eza/theme.yml`，配置目录（蓝 `#89b4fa`）、权限（黄/红/绿）、文件大小（绿/橙/红）、用户名（黄）、时间（蓝）及文档下划线高亮，使 `ls -la` 视觉效果贴合 `catppuccin/fish` 预览图。
+
+### 3. Kitty 终端配置与四段斜切拼色背景
+1. **配色与底部斜切标签栏**：
+   - 创建 `~/.config/kitty/themes/catppuccin-mocha.conf`，设置 Catppuccin Mocha 完整色板及底部粉色高亮标签（`active_tab_background #f5c2e7`）。
+   - 在 `~/.config/kitty/kitty.conf` 中配置 `tab_bar_edge bottom`、`tab_bar_min_tabs 1`（单标签也常驻显示）、`tab_bar_style powerline`、`tab_powerline_style slanted`、`tab_title_template " {index}: {title} "` 与实心块状光标 `cursor_shape block`。
+2. **解决可变字体粗体/斜体识别问题**：
+   > **踩坑记录**：`kitty --debug-font-fallback` 检测显示，`bold_font auto` 会把 `AnnotationMono-VF.ttf` 的粗体错误回退为 `AnnotationMono-Regular`。
+   > **解决方法**：在 `kitty.conf` 中显式指定四种命名样式，并通过 `symbol_map` 将 Nerd Font 图标区映射至 `CaskaydiaCove Nerd Font Mono`：
+   ```conf
+   font_family      family="Annotation Mono" style="Regular"
+   bold_font        family="Annotation Mono" style="Bold"
+   italic_font      family="Annotation Mono" style="Regular Italic"
+   bold_italic_font family="Annotation Mono" style="Bold Italic"
+   ```
+3. **实现预览图同款四段斜切拼色背景**：
+   - `catppuccin/fish` 仓库中的 `assets/preview.webp` 实为 4 套风味截图（Latte / Frappé / Macchiato / Mocha）斜切拼接的宣传图，Fish 本身并不支持分色背景。
+   - 为兼顾斜切拼色美感与全屏浅色文字可读性，使用 Python 生成 2560×1440 抗锯齿 PNG `~/.config/kitty/themes/catppuccin-diagonal.png`，按预览图同角度拼接四档 Catppuccin 深色：`#45475a` (Mocha Surface1) → `#303446` (Frappé Base) → `#24273a` (Macchiato Base) → `#1e1e2e` (Mocha Base)。
+   - 在 `kitty.conf` 中启用：
+     ```conf
+     background_opacity 1.0
+     background_image /home/dynamit/.config/kitty/themes/catppuccin-diagonal.png
+     background_image_layout scaled
+     background_tint 0.0
+     ```
+   - 执行 `pkill -USR1 kitty` 热重载生效。
+
+### 4. Alacritty 与 `tmux` 同步美化
+- **Alacritty**：新增 `~/.config/alacritty/themes/catppuccin-mocha.toml`，修改 `~/.config/alacritty/alacritty.toml` 导入该主题、移除会覆盖主题的旧内联 Nord `[colors.*]` 块，并将 `[font]` 改为 `Annotation Mono`。
+- **`tmux`**：更新 `~/.tmux.conf` 开启 `tmux-256color` 与 `RGB` Truecolor 穿透，配置同款 Catppuccin Mocha 底部斜切状态栏并执行 `tmux source-file ~/.tmux.conf`。
+
+---
+
+## 五、验证结果
+
+| 验证项 | 验证命令 | 结果 |
+| --- | --- | --- |
+| Hyprlock 版本与动态库 | `hyprlock --version` / `ldd /usr/bin/hyprlock` | `v0.9.7`，正确链接 `libhyprgraphics.so.4`、`libhyprlang.so.2`、`libhyprutils.so.13`，`/etc/pam.d/hyprlock` 就绪 |
+| Hyprland 配置重载 | `hyprctl reload` / `hyprctl configerrors` | 返回 `ok`，0 错误 |
+| 系统字体匹配 | `fc-match sans-serif` / `serif` / `monospace` | 均优先匹配 `Annotation Mono`，回退至 `Noto Sans CJK SC` → `CaskaydiaCove Nerd Font Mono` → `Noto Color Emoji` |
+| Noctalia 配置校验 | `noctalia config validate ~/.config/noctalia/config.toml` | `✓ Config is valid` |
+| Kitty 字体与背景图 | `kitty --debug-font-fallback -e true` / `kitty +runpy ...` | 4 种字重、`CaskaydiaCoveNFM` 图标映射及 `catppuccin-diagonal.png` 全部正常加载 |
+| Fish 主题与提示符 | `fish -i -c '...'` | `fish_prompt` 来自 `~/.config/fish/functions/fish_prompt.fish`，主题为 `catppuccin-mocha`，小幽灵与 `eza` 配色生效 |
+
+---
+
+## 六、系统影响说明与回滚 / 调优指南
+
+1. **后续系统更新（`pacman -Syu`）注意事项**：
+   - 在 `/etc/pacman.conf` 仍保留 `IgnorePkg = hyprland` 期间，执行整机升级时可能因 `hyprlock` 试图升级到依赖 `libhyprgraphics.so=5` 的新版本而报依赖冲突。
+   - **建议**：继续锁定 Hyprland 期间可将 `IgnorePkg` 改为 `IgnorePkg = hyprland hyprlock`；等准备升级 Hyprland 生态时一并解除忽略即可。
+2. **双锁屏差异**：
+   - `Super + L` 已切换为 `hyprlock`；Noctalia 会话菜单按钮及休眠前自动锁屏仍使用 Noctalia 自带锁屏，互不冲突。
+3. **如不习惯浏览器/桌面使用等宽字体**：
+   - 编辑 `~/.config/fontconfig/fonts.conf`，仅保留 `monospace` 块，删除 `sans-serif`/`serif`/`system-ui` 块，并还原 `gsettings` 的 `font-name` / `document-font-name` 即可只让终端保持 Annotation Mono。
+4. **终端快速切换与恢复**：
+   - **切换 Fish 风味**：修改 `~/.config/fish/config.fish` 中的 `catppuccin-mocha` 为 `catppuccin-frappe`、`catppuccin-macchiato`，或 `--color-theme=light`（Latte）。
+   - **取消斜切拼色背景**：注释 `~/.config/kitty/kitty.conf` 中的 `background_image` 行后按 `Ctrl+Shift+F5` 或执行 `pkill -USR1 kitty`。
+   - **恢复 Noctalia 动态壁纸配色**：在 `kitty.conf` 中取消注释 `include themes/noctalia.conf` 并注释 `include themes/catppuccin-mocha.conf`。
+   - **恢复原 `Pure` 提示符**：删除 `~/.config/fish/functions/fish_prompt.fish` 与 `fish_title.fish` 后新开终端或执行 `exec fish`。

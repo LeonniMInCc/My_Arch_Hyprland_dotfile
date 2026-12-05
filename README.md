@@ -22,3 +22,8 @@
 - **Nerd Fonts** 提供带终端图标的字体。为 Starship Powerline 挑字体时，可以先试 **JetBrainsMono Nerd Font Mono**（规整、易辨认）或 **IosevkaTerm Nerd Font Mono**（较窄、适合分屏）。 [字体目录与下载](https://www.nerdfonts.com/font-downloads)
 - **Maple Mono NF-CN** 是圆角等宽字体，包含中文和 Nerd Font 图标。 [GitHub 项目](https://github.com/subframe7536/maple-font) · [在线试字](https://font.subf.dev/) · [版本下载](https://github.com/subframe7536/maple-font/releases)
 - 安装候选字体后，在 Kitty 内运行 `kitten choose-fonts`，用同一字号比较中文路径、`0O 1lI` 和 Powerline 分隔符。 [Kitty 字体选择器](https://sw.kovidgoyal.net/kitty/kittens/choose-fonts/)
+
+## 操作手册记录
+
+- **2026-12-05**：[Arch / CachyOS Hyprland 美化与配置操作手册（Annotation Mono v0.4 + Hyprlock + Catppuccin Fish/Kitty）](./docs/2026-12-05_hyprland-font-lockscreen-terminal-guide.md)
+
