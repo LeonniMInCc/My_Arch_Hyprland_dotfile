@@ -23,6 +23,23 @@
 - **Maple Mono NF-CN** 是圆角等宽字体，包含中文和 Nerd Font 图标。 [GitHub 项目](https://github.com/subframe7536/maple-font) · [在线试字](https://font.subf.dev/) · [版本下载](https://github.com/subframe7536/maple-font/releases)
 - 安装候选字体后，在 Kitty 内运行 `kitten choose-fonts`，用同一字号比较中文路径、`0O 1lI` 和 Powerline 分隔符。 [Kitty 字体选择器](https://sw.kovidgoyal.net/kitty/kittens/choose-fonts/)
 
+## 桌面与 Fcitx5 中文字体
+
+**Annotation Mono** 继续显示英文和数字，**悠哉字体（Yozai Regular）** 优先补齐中文字形。Fcitx5 经典用户界面保留原字体设置，使用同一套 Fontconfig 回退。 [字相预览](https://zixiangfont.com/fonts/yozai/) · [字体官方发布](https://github.com/lxgw/yozai-font/releases/tag/v0.868) · [Fontconfig 文档](https://fontconfig.pages.freedesktop.org/fontconfig/fontconfig-user.html)
+
+1. 从官方 Release 下载 `Yozai-Regular.ttf`，放入 `~/.local/share/fonts/`。需要安装 Annotation Mono 时，可参考下方的操作手册。
+2. 备份现有的 `~/.config/fontconfig/fonts.conf`，再将仓库中的 [fonts.conf](./configs/fontconfig/fonts.conf) 放到该位置。有自定义规则时，可将 Yozai 回退合并进现有配置。
+3. 运行 `fc-cache -f ~/.local/share/fonts`，重开受影响的应用并重启 Fcitx5。本机使用 systemd 用户服务，可运行 `systemctl --user restart app-org.fcitx.Fcitx5@autostart.service`。
+
+```fish
+fc-match 'Annotation Mono:charset=0041' -f '%{family}\n'
+fc-match 'Annotation Mono:charset=0031' -f '%{family}\n'
+fc-match 'Annotation Mono:charset=6587' -f '%{family}\n'
+fc-match 'Sans:charset=8f93' -f '%{family}\n'
+```
+
+前两项检查 `A` 和 `1`，应匹配 Annotation Mono。后两项检查「文」以及 Fcitx5 默认 `Sans` 字体下的「输」，应匹配 Yozai。最后可以在输入框里打几个拼音，查看候选窗效果。
+
 ## 操作手册记录
 
 - **2026-12-05**：[Arch / CachyOS Hyprland 美化与配置操作手册（Annotation Mono v0.4 + Hyprlock 动态壁纸同步 + Catppuccin Fish/Kitty + Starship Powerline）](./docs/2026-12-05_hyprland-font-lockscreen-terminal-guide.md) · [starship.toml](./configs/starship.toml) · [hyprlock.conf](./configs/hypr/hyprlock.conf) · [hyprlock-sync.py](./configs/hypr/scripts/hyprlock-sync.py)
